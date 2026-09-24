@@ -7,7 +7,7 @@
 
 */
 
-#include <Gamepad_PS4BT.h>
+#include "gamepad_ps4bt.h"
 
 //************************************************************************
 // Class creator for both transmitter and receiver
