@@ -8,13 +8,44 @@
 */
 
 #include "gamepad_ps4bt.h"
+#include <string.h>
 
 //************************************************************************
 // Class creator for both transmitter and receiver
 //************************************************************************
-Gamepad_PS4BT::Gamepad_PS4BT(uint8_t i2c_addr) {
+Gamepad_PS4BT::Gamepad_PS4BT(uint8_t i2c_addr)
+    : l_joystick_x(0),
+      l_joystick_y(0),
+      r_joystick_x(0),
+      r_joystick_y(0),
+      accel_x(0),
+      accel_y(0),
+      l2(0),
+      r2(0),
+      button_left(0),
+      button_down(0),
+      button_right(0),
+      button_up(0),
+      button_square(0),
+      button_x(0),
+      button_circle(0),
+      button_triangle(0),
+      button_l1(0),
+      button_r1(0),
+      button_l2(0),
+      button_r2(0),
+      button_share(0),
+      button_options(0),
+      button_l3(0),
+      button_r3(0),
+      button_ps4(0),
+      button_tpad(0),
+      tpad_x(0),
+      tpad_y(0),
+      battery(0),
+      _i2c_addr(i2c_addr) {
 
-  _i2c_addr = i2c_addr;
+  memset(_ps4_ic2, 0, sizeof(_ps4_ic2));
 
 }
 
@@ -23,15 +54,42 @@ uint8_t Gamepad_PS4BT::get_data(void) {
   // Get data from PS4 DualShock Controller via I2C
   // We only want single byte values (0 to 255)
 
-  unsigned char i2c_index=0;
-  Wire.beginTransmission(_i2c_addr);  // transmit to device
-  Wire.write(0);                        // Start receiving data from register 0
-  Wire.endTransmission();               // end transmission
+#ifdef WIRE_HAS_TIMEOUT
+  Wire.clearWireTimeoutFlag();
+#endif
 
-  Wire.requestFrom(_i2c_addr, PS4_I2C_LEN);    // request PS4_I2C_LEN bytes from PS4
-  while(Wire.available())
-  {
-    _ps4_ic2[i2c_index++] = Wire.read();          // receive a byte and increment index
+  Wire.beginTransmission(_i2c_addr);            // transmit to device
+  Wire.write(static_cast<uint8_t>(0));          // Start receiving data from register 0
+  uint8_t tx_status = Wire.endTransmission();   // end transmission
+
+#ifdef WIRE_HAS_TIMEOUT
+  if (Wire.getWireTimeoutFlag()) {
+    return PS4_ERR_TIMEOUT;
+  }
+#endif
+  if (tx_status != 0) {
+    return PS4_ERR_TX;
+  }
+
+  unsigned char i2c_index = 0;
+  uint8_t received = Wire.requestFrom(_i2c_addr, static_cast<uint8_t>(PS4_I2C_LEN));
+  while (Wire.available() > 0) {
+    int byte_val = Wire.read();
+    if (byte_val < 0) {
+      break;
+    }
+    if (i2c_index < PS4_I2C_LEN) {
+      _ps4_ic2[i2c_index++] = static_cast<unsigned char>(byte_val);
+    }
+  }
+
+#ifdef WIRE_HAS_TIMEOUT
+  if (Wire.getWireTimeoutFlag()) {
+    return PS4_ERR_TIMEOUT;
+  }
+#endif
+  if (received != PS4_I2C_LEN || i2c_index != PS4_I2C_LEN) {
+    return PS4_ERR_SHORT_READ;
   }
 
   decode_data();

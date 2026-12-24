@@ -18,6 +18,9 @@
 #define CTL_MAX 255       // maximum analogue control value (8-bit = 255, 10-bit = 1023)
 #define PS4_I2C_LEN 14
 #define PS4_OK 0
+#define PS4_ERR_TX 1
+#define PS4_ERR_SHORT_READ 2
+#define PS4_ERR_TIMEOUT 3
 
 class Gamepad_PS4BT {
 
